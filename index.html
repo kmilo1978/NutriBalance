@@ -93,6 +93,11 @@
       #header-avatar-name {
         display: none !important;
       }
+      #header-main-row {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+        gap: 0.75rem !important;
+      }
       .desktop-nav-btn {
         padding-left: 0.7rem !important;
         padding-right: 0.7rem !important;
@@ -101,13 +106,19 @@
     @media (max-width: 639px) {
       .header-tool-label-mobile-hide,
       #header-qr-btn,
-      #header-report-btn {
+      #header-report-btn,
+      #header-scanner-btn,
+      #header-avatar-tune {
         display: none !important;
       }
       #header-main-row {
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
-        gap: 0.5rem !important;
+        gap: 0.35rem !important;
+      }
+      #header-avatar-btn {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
       }
     }
     @media print {
@@ -167,7 +178,7 @@
         <div class="flex items-center gap-2 xl:gap-3 shrink-0">
           <!-- Herramientas Rápidas -->
           <div class="flex items-center gap-1.5 xl:gap-2 bg-surface-container-low/80 p-1 rounded-2xl border border-outline-variant/20 shadow-xs">
-            <button onclick="openFoodTrafficLightModal()" title="Lector de Código de Barras, QR y Tabla Nutricional" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-primary text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
+            <button onclick="openFoodTrafficLightModal()" id="header-scanner-btn" title="Lector de Código de Barras, QR y Tabla Nutricional" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-primary text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
               <span class="header-tool-label-wide">Lector QR / Tabla</span>
             </button>
@@ -206,7 +217,7 @@
           <button onclick="openProfileModal()" id="header-avatar-btn" title="Editar Mi Perfil (Nombre, Peso, Altura, Edad)" class="h-9 lg:h-10 px-3 rounded-xl bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed-variant font-display font-extrabold text-[12px] flex items-center gap-2 shadow-sm border border-white active:scale-95 transition-all whitespace-nowrap">
             <span id="header-avatar-initials">SM</span>
             <span id="header-avatar-name" class="hidden xl:inline font-bold text-[13px] max-w-[90px] truncate">Sofía</span>
-            <span class="material-symbols-outlined text-[14px]">tune</span>
+            <span id="header-avatar-tune" class="material-symbols-outlined text-[14px]">tune</span>
           </button>
         </div>
       </div>
