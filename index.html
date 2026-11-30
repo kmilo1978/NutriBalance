@@ -9342,8 +9342,16 @@ _Generado automáticamente desde NutriBalance para control en consulta médica._
 
     async function signOutSupabase() {
       if (!sbClient) return;
-      await sbClient.auth.signOut();
+      try {
+        await sbClient.auth.signOut({ scope: 'local' });
+      } catch (e) {}
       sbUser = null;
+      localStorage.removeItem('nutribalance_sync_updated_at');
+      const feedbackBox = document.getElementById('sync-auth-feedback');
+      if (feedbackBox) {
+        feedbackBox.textContent = '';
+        feedbackBox.classList.add('hidden');
+      }
       unsubscribeSupabaseRealtime();
       updateSyncUI('disconnected');
       showToast('Sesión en la nube desconectada en este equipo', 'cloud_off');
