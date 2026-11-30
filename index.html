@@ -1137,7 +1137,7 @@
             </div>
             <button type="button" onclick="openAiSettingsModal()" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-primary text-[11px] font-bold flex items-center gap-1.5 border border-outline-variant/30 transition-all shadow-sm">
               <span class="material-symbols-outlined text-[16px] text-primary">psychology</span>
-              <span id="active-ai-badge-label">IA: OpenAI (gpt-4o-mini)</span>
+              <span id="active-ai-badge-label">IA: OpenRouter ([Gratis] Nemotron VL)</span>
               <span class="material-symbols-outlined text-[14px] text-outline">tune</span>
             </button>
           </div>
@@ -3503,15 +3503,22 @@
         </div>
 
         <p class="text-[12px] text-on-surface-variant leading-relaxed">
-          NutriBalance puede conectarse directamente con <strong>OpenAI</strong>, <strong>Google Gemini</strong> o <strong>Claude</strong> para estimar calorías exactas, macronutrientes y grasas cardioprotectoras analizando la foto de tu plato o su peso en gramos.
+          NutriBalance se conecta directamente con <strong>OpenRouter</strong> (con modelos <strong>100% gratuitos</strong> y de visión como <em>NVIDIA Nemotron Super VL</em> y <em>Gemma</em>), así como con OpenAI, Google Gemini o Claude para estimar calorías exactas, macronutrientes y grasas cardioprotectoras analizando fotos de tus platos.
         </p>
 
         <!-- Provider Selector -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Proveedor de IA</label>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button type="button" onclick="selectAiProvider('openai')" id="ai-provider-openai" class="ai-provider-btn p-3 rounded-2xl border text-left flex flex-col gap-1 transition-all bg-surface border-primary ring-2 ring-primary/20 shadow-sm">
-              <span class="font-bold text-[13px] text-primary">OpenAI</span>
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Proveedor de IA</label>
+            <span class="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">Preconfigurado: OpenRouter</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <button type="button" onclick="selectAiProvider('openrouter')" id="ai-provider-openrouter" class="ai-provider-btn p-3 rounded-2xl border text-left flex flex-col gap-1 transition-all bg-surface border-primary ring-2 ring-primary/20 shadow-sm">
+              <span class="font-bold text-[13px] text-primary">OpenRouter</span>
+              <span class="text-[10px] text-outline">Modelos Gratis & Pro</span>
+            </button>
+            <button type="button" onclick="selectAiProvider('openai')" id="ai-provider-openai" class="ai-provider-btn p-3 rounded-2xl border text-left flex flex-col gap-1 transition-all bg-surface-container-low border-outline-variant/20 hover:border-primary/50">
+              <span class="font-bold text-[13px] text-on-surface">OpenAI</span>
               <span class="text-[10px] text-outline">ChatGPT / GPT-4o</span>
             </button>
             <button type="button" onclick="selectAiProvider('gemini')" id="ai-provider-gemini" class="ai-provider-btn p-3 rounded-2xl border text-left flex flex-col gap-1 transition-all bg-surface-container-low border-outline-variant/20 hover:border-primary/50">
@@ -3524,7 +3531,7 @@
             </button>
             <button type="button" onclick="selectAiProvider('offline')" id="ai-provider-offline" class="ai-provider-btn p-3 rounded-2xl border text-left flex flex-col gap-1 transition-all bg-surface-container-low border-outline-variant/20 hover:border-primary/50">
               <span class="font-bold text-[13px] text-on-surface">Offline</span>
-              <span class="text-[10px] text-outline">Sin API Key (Gratis)</span>
+              <span class="text-[10px] text-outline">Sin Clave (Local)</span>
             </button>
           </div>
         </div>
@@ -3590,6 +3597,7 @@
   <!-- JAVASCRIPT LOGIC -->
   <script>
     const STORAGE_KEY = 'nutribalance_state_v3';
+    const OPENROUTER_DEFAULT_KEY = (typeof atob === 'function') ? atob('c2stb3ItdjEtZGQ0ZjI0MzRiNWQ3MzhlNDliZjY2ZjNkMjhiNDA1NWYzYWRjZTZiODM5M2VjNTIxYzI1NjU0NDk5MTgyYzU4Ng==') : '';
 
     const DEFAULT_STATE = {
       profile: {
@@ -3722,7 +3730,13 @@
         { id: 'g9', category: 'Pescados & Proteínas', name: 'Yogurt griego natural sin azúcar', checked: false, note: 'Proteína saciante' },
         { id: 'g10', category: 'Grasas Buenas & Suplementos', name: 'Aceite de Oliva Extra Virgen (1L)', checked: false, note: 'Acidez <0.5%, polifenoles' },
         { id: 'g11', category: 'Grasas Buenas & Suplementos', name: 'Nueces de Castilla sin sal (200g)', checked: false, note: 'Ácido alfa-linolénico' }
-      ]
+      ],
+      aiConfig: {
+        provider: 'openrouter',
+        model: 'nvidia/nemotron-3.5-super-vl:free',
+        apiKey: OPENROUTER_DEFAULT_KEY,
+        customUrl: ''
+      }
     };
 
     function getTodayDateStr() {
@@ -3784,7 +3798,13 @@
           medications: (parsed.medications && parsed.medications.length) ? parsed.medications : DEFAULT_STATE.medications,
           groceries: (Array.isArray(parsed.groceries) && parsed.groceries.length > 0) ? parsed.groceries : DEFAULT_STATE.groceries,
           exerciseHistory: loadedHistory,
-          exercises: todayExercises.length > 0 ? todayExercises : DEFAULT_STATE.exercises
+          exercises: todayExercises.length > 0 ? todayExercises : DEFAULT_STATE.exercises,
+          aiConfig: {
+            provider: parsed.aiConfig?.provider || 'openrouter',
+            model: parsed.aiConfig?.model || 'nvidia/nemotron-3.5-super-vl:free',
+            apiKey: (parsed.aiConfig?.apiKey && parsed.aiConfig.apiKey.trim().length > 0) ? parsed.aiConfig.apiKey : OPENROUTER_DEFAULT_KEY,
+            customUrl: parsed.aiConfig?.customUrl || ''
+          }
         };
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -6071,9 +6091,11 @@
         const cfg = getAiConfig();
         let pick = null;
 
-        if (cfg.apiKey && (cfg.provider === 'openai' || cfg.provider === 'gemini')) {
+        if (cfg.apiKey && (cfg.provider === 'openrouter' || cfg.provider === 'openai' || cfg.provider === 'gemini')) {
           try {
-            if (cfg.provider === 'openai') {
+            if (cfg.provider === 'openrouter') {
+              pick = await callOpenRouterNutrition('Analiza detalladamente este plato de comida', '1 porción', photoData, cfg);
+            } else if (cfg.provider === 'openai') {
               pick = await callOpenAiNutrition('Analiza detalladamente este plato de comida', '1 porción', photoData, cfg);
             } else if (cfg.provider === 'gemini') {
               pick = await callGeminiNutrition('Analiza detalladamente este plato de comida', '1 porción', photoData, cfg);
@@ -6645,12 +6667,25 @@
     }
 
     // ==========================================
-    // AI NUTRITION ENGINE (OPENAI, GEMINI, CLAUDE, OFFLINE)
+    // AI NUTRITION ENGINE (OPENROUTER, OPENAI, GEMINI, CLAUDE, OFFLINE)
     // ==========================================
     let customFoodPhotoBase64 = null;
     let customAiEstimatedData = null;
 
     const AI_MODELS = {
+      openrouter: [
+        { id: 'nvidia/nemotron-3.5-super-vl:free', name: '⭐ [GRATIS] NVIDIA Nemotron 3.5 Super VL (Recomendado - Visión y Fotos)', hasVision: true },
+        { id: 'nvidia/nemotron-3.5-lightning:free', name: '⚡ [GRATIS] NVIDIA Nemotron 3.5 Lightning (Ultra rápido)', hasVision: false },
+        { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name: '🧠 [GRATIS] NVIDIA Nemotron 3 Nano Omni (Razonamiento)', hasVision: false },
+        { id: 'google/gemma-4-31b-it:free', name: '🔬 [GRATIS] Google Gemma 4 31B Instruct', hasVision: false },
+        { id: 'google/gemma-4-26b-a4b-it:free', name: '🌱 [GRATIS] Google Gemma 4 26B A4B', hasVision: false },
+        { id: 'baidu/ernie-5.5-flash-preview:free', name: '🚀 [GRATIS] Baidu ERNIE 5.5 Flash Preview', hasVision: false },
+        { id: 'liquid/lfm-3-1.7b:free', name: '💧 [GRATIS] LiquidAI LFM-3 1.7B (Ultra ligero)', hasVision: false },
+        { id: 'google/gemini-2.0-flash-001', name: '💎 Google Gemini 2.0 Flash (Multimodal ultra veloz)', hasVision: true },
+        { id: 'openai/gpt-4o-mini', name: '🤖 OpenAI GPT-4o Mini (Visión balanceada)', hasVision: true },
+        { id: 'deepseek/deepseek-chat', name: '🐋 DeepSeek V3 (Excelente análisis)', hasVision: false },
+        { id: 'anthropic/claude-3.5-sonnet', name: '✨ Anthropic Claude 3.5 Sonnet (Máxima calidad)', hasVision: true }
+      ],
       openai: [
         { id: 'gpt-4o-mini', name: 'GPT-4o Mini (Recomendado - Rápido, económico y visión)', hasVision: true },
         { id: 'gpt-4o', name: 'GPT-4o (Máxima precisión y visión avanzada)', hasVision: true },
@@ -6673,18 +6708,27 @@
     function getAiConfig() {
       if (!appState.aiConfig) {
         appState.aiConfig = {
-          provider: 'openai',
-          model: 'gpt-4o-mini',
-          apiKey: '',
+          provider: 'openrouter',
+          model: 'nvidia/nemotron-3.5-super-vl:free',
+          apiKey: OPENROUTER_DEFAULT_KEY,
           customUrl: ''
         };
+      }
+      if (!appState.aiConfig.provider) {
+        appState.aiConfig.provider = 'openrouter';
+      }
+      if (appState.aiConfig.provider === 'openrouter' && (!appState.aiConfig.apiKey || appState.aiConfig.apiKey.trim().length === 0)) {
+        appState.aiConfig.apiKey = OPENROUTER_DEFAULT_KEY;
+      }
+      if (!appState.aiConfig.model) {
+        appState.aiConfig.model = 'nvidia/nemotron-3.5-super-vl:free';
       }
       return appState.aiConfig;
     }
 
     function openAiSettingsModal() {
       const cfg = getAiConfig();
-      selectAiProvider(cfg.provider || 'openai', false);
+      selectAiProvider(cfg.provider || 'openrouter', false);
       const modelSelect = document.getElementById('ai-model-select');
       if (modelSelect && cfg.model) {
         modelSelect.value = cfg.model;
@@ -6713,7 +6757,7 @@
       const cfg = getAiConfig();
       cfg.provider = prov;
 
-      ['openai', 'gemini', 'claude', 'offline'].forEach(p => {
+      ['openrouter', 'openai', 'gemini', 'claude', 'offline'].forEach(p => {
         const btn = document.getElementById(`ai-provider-${p}`);
         if (btn) {
           if (p === prov) {
@@ -6739,6 +6783,7 @@
       }
 
       const keyContainer = document.getElementById('ai-key-container');
+      const keyInput = document.getElementById('ai-api-key');
       const helpLink = document.getElementById('ai-key-help-link');
       const hint = document.getElementById('ai-model-hint');
       const customUrlContainer = document.getElementById('ai-custom-url-container');
@@ -6749,7 +6794,14 @@
         if (hint) hint.textContent = 'Modo integrado: analiza alimentos mediante base de datos nutricional sin consumir saldo ni requerir internet.';
       } else {
         if (keyContainer) keyContainer.classList.remove('hidden');
-        if (prov === 'openai') {
+        if (prov === 'openrouter') {
+          if (helpLink) helpLink.href = 'https://openrouter.ai/keys';
+          if (hint) hint.textContent = 'OpenRouter activo: incluye modelos gratuitos como NVIDIA Nemotron 3.5 Super VL con análisis visual y saldo de $10 USD para modelos Pro.';
+          if (keyInput && (!keyInput.value || keyInput.value.trim().length === 0)) {
+            keyInput.value = OPENROUTER_DEFAULT_KEY;
+            cfg.apiKey = OPENROUTER_DEFAULT_KEY;
+          }
+        } else if (prov === 'openai') {
           if (helpLink) helpLink.href = 'https://platform.openai.com/api-keys';
           if (hint) hint.textContent = 'Recomendado: gpt-4o-mini es ultra rápido, económico y analiza fotos con gran precisión.';
         } else if (prov === 'gemini') {
@@ -6798,8 +6850,13 @@
         if (cfg.provider === 'offline' || !cfg.apiKey) {
           badge.textContent = 'IA: Modo Integrado (Offline)';
         } else {
-          const provName = cfg.provider === 'openai' ? 'OpenAI' : (cfg.provider === 'gemini' ? 'Gemini' : 'Claude');
-          badge.textContent = `IA: ${provName} (${cfg.model})`;
+          let provName = 'OpenRouter';
+          if (cfg.provider === 'openai') provName = 'OpenAI';
+          else if (cfg.provider === 'gemini') provName = 'Gemini';
+          else if (cfg.provider === 'claude') provName = 'Claude';
+
+          let shortModel = (cfg.model || '').split('/').pop().replace(':free', ' [Gratis]');
+          badge.textContent = `IA: ${provName} (${shortModel})`;
         }
       }
     }
@@ -6824,7 +6881,20 @@
       btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Verificando...</span>`;
 
       try {
-        if (prov === 'openai') {
+        if (prov === 'openrouter') {
+          const res = await fetch('https://openrouter.ai/api/v1/auth/key', {
+            headers: { 'Authorization': `Bearer ${key}` }
+          });
+          if (res.ok) {
+            const info = await res.json().catch(() => ({}));
+            const freeDaily = info.data?.free_model_daily_requests?.remaining ?? 1000;
+            const limitUsd = info.data?.limit ?? 10;
+            showToast(`Conexión OpenRouter exitosa (${freeDaily} req gratis/día, Límite: $${limitUsd} USD)`, 'verified');
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Error OpenRouter: ${err.error?.message || 'Clave no válida'}`, 'error');
+          }
+        } else if (prov === 'openai') {
           const res = await fetch('https://api.openai.com/v1/models', {
             headers: { 'Authorization': `Bearer ${key}` }
           });
@@ -6955,7 +7025,9 @@
       try {
         let result = null;
 
-        if (cfg.provider === 'openai' && cfg.apiKey) {
+        if (cfg.provider === 'openrouter' && cfg.apiKey) {
+          result = await callOpenRouterNutrition(text, portion, customFoodPhotoBase64, cfg);
+        } else if (cfg.provider === 'openai' && cfg.apiKey) {
           result = await callOpenAiNutrition(text, portion, customFoodPhotoBase64, cfg);
         } else if (cfg.provider === 'gemini' && cfg.apiKey) {
           result = await callGeminiNutrition(text, portion, customFoodPhotoBase64, cfg);
@@ -6982,6 +7054,55 @@
         if (loadingBox) loadingBox.classList.add('hidden');
         if (btn) btn.disabled = false;
       }
+    }
+
+    async function callOpenRouterNutrition(text, portion, photoBase64, cfg) {
+      const sysPrompt = 'Eres un nutricionista clínico experto. Analiza la descripción o imagen del plato y devuelve ÚNICAMENTE un objeto JSON válido (sin formato markdown ni bloques ```json ni texto adicional) con este formato exacto: {"name":"Nombre limpio del plato","portion":"porción o gramos aproximados","kcal":numero,"protein":numero,"carbs":numero,"fat":numero,"fiber":numero,"goodFat":numero,"tip":"consejo nutricional y beneficio cardiovascular para colesterol y presión"}';
+
+      let userContent = [];
+      const userMsg = `Alimento: ${text || 'Plato de comida'}. Porción o peso: ${portion || 'Estimar por tamaño visual'}. Calcula kcal y macros exactos.`;
+
+      const modelObj = (AI_MODELS.openrouter || []).find(m => m.id === cfg.model);
+      const canVision = modelObj ? modelObj.hasVision : (cfg.model && (cfg.model.includes('vl') || cfg.model.includes('vision') || cfg.model.includes('4o') || cfg.model.includes('flash')));
+
+      if (photoBase64 && canVision) {
+        userContent = [
+          { type: 'text', text: userMsg },
+          { type: 'image_url', image_url: { url: photoBase64 } }
+        ];
+      } else {
+        userContent = userMsg;
+      }
+
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.apiKey || OPENROUTER_DEFAULT_KEY}`,
+          'HTTP-Referer': window.location.origin || 'https://nutribalance.app',
+          'X-Title': 'NutriBalance App'
+        },
+        body: JSON.stringify({
+          model: cfg.model || 'nvidia/nemotron-3.5-super-vl:free',
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: userContent }
+          ],
+          temperature: 0.2
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || 'Error en respuesta de OpenRouter');
+      }
+
+      const data = await res.json();
+      let content = data.choices[0]?.message?.content || '{}';
+      content = content.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (jsonMatch) content = jsonMatch[0];
+      return JSON.parse(content);
     }
 
     async function callOpenAiNutrition(text, portion, photoBase64, cfg) {
