@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     html, body {
       margin: 0;
@@ -157,6 +158,10 @@
             <button onclick="openAiSettingsModal()" title="Configuración de Inteligencia Artificial (OpenAI, Gemini, Claude)" class="h-9 px-3 rounded-xl bg-primary-fixed/40 hover:bg-primary-fixed text-on-primary-fixed-variant flex items-center gap-1.5 text-[12px] font-bold transition-all border border-primary/20 active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px] text-primary">smart_toy</span>
               <span>IA</span>
+            </button>
+            <button onclick="openBackupModal()" id="header-sync-btn" title="Sincronizar en la nube entre PC y Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap border border-outline-variant/20">
+              <span id="header-sync-icon" class="material-symbols-outlined text-[18px] text-outline">cloud_sync</span>
+              <span id="header-sync-label" class="hidden sm:inline">Nube</span>
             </button>
             <button onclick="openQrModal()" title="Escanear Código QR para abrir en tu Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant hover:opacity-90 flex items-center gap-1.5 text-[12px] font-bold shadow-sm active:scale-95 transition-all whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
@@ -3411,17 +3416,17 @@
       </div>
     </div>
 
-    <!-- 9. MODAL DE COPIA DE SEGURIDAD Y RESTAURACIÓN -->
+    <!-- 9. MODAL DE SINCRONIZACIÓN EN LA NUBE (SUPABASE) Y COPIA DE SEGURIDAD -->
     <div id="backup-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
-      <div class="w-full max-w-md bg-surface rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+      <div class="w-full max-w-md bg-surface rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[92vh] overflow-y-auto border border-outline-variant/20">
         <div class="flex items-center justify-between border-b border-outline-variant/20 pb-3">
           <div class="flex items-center gap-2.5">
             <div class="w-10 h-10 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center shrink-0 shadow-sm">
               <span class="material-symbols-outlined text-[24px]">cloud_sync</span>
             </div>
             <div>
-              <h3 class="font-display text-[18px] font-bold text-on-surface">Copia de Seguridad y Datos</h3>
-              <p class="text-[12px] text-on-surface-variant">Protege tu seguimiento y transfiere tu historial</p>
+              <h3 class="font-display text-[18px] font-bold text-on-surface">Nube y Copia de Seguridad</h3>
+              <p class="text-[12px] text-on-surface-variant">Sincroniza automáticamente entre tu PC y tu celular</p>
             </div>
           </div>
           <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-outline">
@@ -3429,52 +3434,83 @@
           </button>
         </div>
 
-        <p class="text-[12px] text-on-surface-variant leading-relaxed">
-          NutriBalance guarda tus registros de forma segura en tu navegador. Puedes descargar un archivo de copia de seguridad para respaldar tus datos o pasarlos entre tu computadora y tu celular.
-        </p>
-
-        <!-- Opción 1: Exportar -->
-        <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-2.5">
-          <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">download</span>
+        <!-- BLOQUE SUPABASE CLOUD SYNC -->
+        <div class="p-4 rounded-2xl bg-surface-container-low border border-primary/25 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-primary">bolt</span>
+              <span class="text-[13px] font-bold text-on-surface">Sincronización Automática (Supabase)</span>
             </div>
-            <div>
-              <h4 class="text-[13px] font-bold text-on-surface">Descargar Copia de Seguridad</h4>
-              <p class="text-[11px] text-outline leading-tight mt-0.5">Guarda un archivo .json con tu perfil, comidas, agua, pastillas y presión arterial.</p>
+            <span id="sync-modal-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-container text-outline">Desconectado</span>
+          </div>
+
+          <!-- Estado: NO autenticado -->
+          <div id="sync-logged-out-box" class="flex flex-col gap-2.5">
+            <p class="text-[11px] text-on-surface-variant leading-relaxed">
+              Inicia sesión o crea tu cuenta gratuita una sola vez en tu computador y en tu celular. Todo lo que registres se guardará y actualizará en vivo en ambos equipos.
+            </p>
+            <div class="flex flex-col gap-2">
+              <input id="sync-email-input" type="email" placeholder="Tu correo electrónico (ej. tu@correo.com)" class="w-full h-10 px-3 rounded-xl bg-surface text-on-surface text-[12px] outline-none border border-outline-variant/30 focus:border-primary" />
+              <input id="sync-password-input" type="password" placeholder="Contraseña (mínimo 6 caracteres)" class="w-full h-10 px-3 rounded-xl bg-surface text-on-surface text-[12px] outline-none border border-outline-variant/30 focus:border-primary" onkeydown="if(event.key==='Enter') signInWithSupabase()" />
+            </div>
+            <div id="sync-auth-feedback" class="hidden p-2.5 rounded-xl text-[11px] leading-relaxed"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+              <button type="button" onclick="signInWithSupabase()" id="btn-sync-signin" class="h-10 rounded-xl bg-primary text-on-primary text-[12px] font-bold shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">login</span>
+                <span>Iniciar Sesión</span>
+              </button>
+              <button type="button" onclick="signUpWithSupabase()" id="btn-sync-signup" class="h-10 rounded-xl bg-surface border border-primary/40 text-primary hover:bg-primary/5 text-[12px] font-bold shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[17px]">person_add</span>
+                <span>Crear Cuenta Nueva</span>
+              </button>
             </div>
           </div>
-          <button type="button" onclick="exportBackupData()" class="w-full h-10 bg-primary text-on-primary rounded-xl font-bold text-[12px] shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5 mt-1">
-            <span class="material-symbols-outlined text-[18px]">file_download</span>
-            <span>Guardar archivo de respaldo</span>
-          </button>
+
+          <!-- Estado: Autenticado -->
+          <div id="sync-logged-in-box" class="hidden flex-col gap-2.5">
+            <div class="p-3 rounded-xl bg-surface border border-primary/20 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold text-primary uppercase block">Cuenta Conectada en la Nube</span>
+                <span id="sync-user-email" class="text-[13px] font-bold text-on-surface truncate block">usuario@correo.com</span>
+                <span id="sync-last-time" class="text-[10px] text-outline block mt-0.5">Sincronización automática activa</span>
+              </div>
+              <span class="material-symbols-outlined text-[24px] text-primary shrink-0">cloud_done</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="forcePushToSupabase()" class="h-9 px-2.5 rounded-xl bg-primary text-on-primary text-[11px] font-bold shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-[15px]">cloud_upload</span>
+                <span>Subir a la Nube</span>
+              </button>
+              <button type="button" onclick="pullFromSupabaseIfNewer(true)" class="h-9 px-2.5 rounded-xl bg-surface border border-outline-variant/30 text-on-surface hover:bg-surface-container text-[11px] font-bold shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-[15px] text-secondary">cloud_download</span>
+                <span>Traer de la Nube</span>
+              </button>
+            </div>
+            <button type="button" onclick="signOutSupabase()" class="w-full h-9 rounded-xl bg-surface-container hover:bg-error/10 text-outline hover:text-error text-[11px] font-bold transition-all flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]">logout</span>
+              <span>Desconectar este dispositivo</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Opción 2: Restaurar -->
-        <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-2.5">
-          <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">upload</span>
-            </div>
-            <div>
-              <h4 class="text-[13px] font-bold text-on-surface">Restaurar Copia de Seguridad</h4>
-              <p class="text-[11px] text-outline leading-tight mt-0.5">Carga un archivo de respaldo descargado previamente para recuperar todo tu historial.</p>
-            </div>
-          </div>
-          <button type="button" onclick="triggerImportFileInput()" class="w-full h-10 bg-surface border border-outline-variant/30 text-on-surface hover:bg-surface-container rounded-xl font-bold text-[12px] shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 mt-1">
-            <span class="material-symbols-outlined text-[18px] text-secondary">folder_open</span>
-            <span>Seleccionar archivo para restaurar</span>
+        <!-- SEPARADOR RESPALDO MANUAL -->
+        <div class="flex items-center gap-2 pt-1">
+          <div class="h-px flex-1 bg-outline-variant/20"></div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-outline">Respaldo Manual en Archivo (.json)</span>
+          <div class="h-px flex-1 bg-outline-variant/20"></div>
+        </div>
+
+        <!-- Opción 1 y 2: Exportar / Restaurar compactas -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportBackupData()" class="h-10 px-3 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/20 text-on-surface font-bold text-[11px] flex items-center justify-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-[17px] text-primary">file_download</span>
+            <span>Descargar .json</span>
+          </button>
+          <button type="button" onclick="triggerImportFileInput()" class="h-10 px-3 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/20 text-on-surface font-bold text-[11px] flex items-center justify-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-[17px] text-secondary">folder_open</span>
+            <span>Cargar .json</span>
           </button>
           <input type="file" id="import-backup-file-input" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)" />
-        </div>
-
-        <!-- Consejo Vercel / Celular -->
-        <div class="p-3 rounded-2xl bg-secondary-fixed/30 border border-secondary/20 flex items-start gap-2.5 text-[11px] text-on-secondary-fixed-variant leading-relaxed">
-          <span class="material-symbols-outlined text-secondary text-[18px] shrink-0">tips_and_updates</span>
-          <div>
-            <strong>Consejo para no perder el seguimiento:</strong><br/>
-            Si utilizas NutriBalance en Vercel desde tu celular, descarga tu respaldo una vez al mes. Si algún día cambias de teléfono o borras el historial, podrás restaurarlo en 3 segundos.
-          </div>
         </div>
 
         <button onclick="closeBackupModal()" class="w-full h-10 bg-surface-container hover:bg-surface-container-high text-on-surface font-bold text-[12px] rounded-xl transition-colors">
@@ -3759,53 +3795,59 @@
     let exerciseViewFilter = 'week'; // 'week' o 'day'
     let hallOfFameExpanded = true;
 
+    function normalizeState(parsed) {
+      if (!parsed || typeof parsed !== 'object') {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+      const todayStr = getTodayDateStr();
+
+      let loadedHistory = (Array.isArray(parsed.exerciseHistory) && parsed.exerciseHistory.length > 0)
+        ? parsed.exerciseHistory
+        : JSON.parse(JSON.stringify(DEFAULT_STATE.exerciseHistory));
+
+      // Incorporar cualquier ejercicio previo si no estaba en el historial
+      if (Array.isArray(parsed.exercises)) {
+        parsed.exercises.forEach(ex => {
+          if (!loadedHistory.some(h => h.id === ex.id)) {
+            loadedHistory.push({ ...ex, date: ex.date || todayStr });
+          }
+        });
+      }
+
+      const todayExercises = loadedHistory.filter(h => (h.date || todayStr) === todayStr);
+
+      return {
+        ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+        ...parsed,
+        profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+        medicalHistory: parsed.medicalHistory ? {
+          ...DEFAULT_STATE.medicalHistory,
+          ...parsed.medicalHistory,
+          allergies: Array.isArray(parsed.medicalHistory.allergies) ? parsed.medicalHistory.allergies : DEFAULT_STATE.medicalHistory.allergies,
+          conditions: Array.isArray(parsed.medicalHistory.conditions) ? parsed.medicalHistory.conditions : DEFAULT_STATE.medicalHistory.conditions,
+          surgeries: Array.isArray(parsed.medicalHistory.surgeries) ? parsed.medicalHistory.surgeries : DEFAULT_STATE.medicalHistory.surgeries,
+          familyGenetics: Array.isArray(parsed.medicalHistory.familyGenetics) ? parsed.medicalHistory.familyGenetics : DEFAULT_STATE.medicalHistory.familyGenetics,
+          emergencyContact: { ...DEFAULT_STATE.medicalHistory.emergencyContact, ...(parsed.medicalHistory.emergencyContact || {}) }
+        } : JSON.parse(JSON.stringify(DEFAULT_STATE.medicalHistory)),
+        bloodGlucose: (Array.isArray(parsed.bloodGlucose) && parsed.bloodGlucose.length > 0) ? parsed.bloodGlucose : JSON.parse(JSON.stringify(DEFAULT_STATE.bloodGlucose)),
+        medications: (parsed.medications && parsed.medications.length) ? parsed.medications : DEFAULT_STATE.medications,
+        groceries: (Array.isArray(parsed.groceries) && parsed.groceries.length > 0) ? parsed.groceries : DEFAULT_STATE.groceries,
+        exerciseHistory: loadedHistory,
+        exercises: todayExercises.length > 0 ? todayExercises : DEFAULT_STATE.exercises,
+        aiConfig: {
+          provider: parsed.aiConfig?.provider || 'openrouter',
+          model: parsed.aiConfig?.model || 'nvidia/nemotron-3.5-super-vl:free',
+          apiKey: (parsed.aiConfig?.apiKey && parsed.aiConfig.apiKey.trim().length > 0) ? parsed.aiConfig.apiKey : OPENROUTER_DEFAULT_KEY,
+          customUrl: parsed.aiConfig?.customUrl || ''
+        }
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nutriamiga_state_v3');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        const todayStr = getTodayDateStr();
-
-        let loadedHistory = (Array.isArray(parsed.exerciseHistory) && parsed.exerciseHistory.length > 0)
-          ? parsed.exerciseHistory
-          : JSON.parse(JSON.stringify(DEFAULT_STATE.exerciseHistory));
-
-        // Incorporar cualquier ejercicio previo si no estaba en el historial
-        if (Array.isArray(parsed.exercises)) {
-          parsed.exercises.forEach(ex => {
-            if (!loadedHistory.some(h => h.id === ex.id)) {
-              loadedHistory.push({ ...ex, date: ex.date || todayStr });
-            }
-          });
-        }
-
-        const todayExercises = loadedHistory.filter(h => (h.date || todayStr) === todayStr);
-
-        return {
-          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
-          ...parsed,
-          profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
-            medicalHistory: parsed.medicalHistory ? {
-              ...DEFAULT_STATE.medicalHistory,
-              ...parsed.medicalHistory,
-              allergies: Array.isArray(parsed.medicalHistory.allergies) ? parsed.medicalHistory.allergies : DEFAULT_STATE.medicalHistory.allergies,
-              conditions: Array.isArray(parsed.medicalHistory.conditions) ? parsed.medicalHistory.conditions : DEFAULT_STATE.medicalHistory.conditions,
-              surgeries: Array.isArray(parsed.medicalHistory.surgeries) ? parsed.medicalHistory.surgeries : DEFAULT_STATE.medicalHistory.surgeries,
-              familyGenetics: Array.isArray(parsed.medicalHistory.familyGenetics) ? parsed.medicalHistory.familyGenetics : DEFAULT_STATE.medicalHistory.familyGenetics,
-              emergencyContact: { ...DEFAULT_STATE.medicalHistory.emergencyContact, ...(parsed.medicalHistory.emergencyContact || {}) }
-            } : JSON.parse(JSON.stringify(DEFAULT_STATE.medicalHistory)),
-            bloodGlucose: (Array.isArray(parsed.bloodGlucose) && parsed.bloodGlucose.length > 0) ? parsed.bloodGlucose : JSON.parse(JSON.stringify(DEFAULT_STATE.bloodGlucose)),
-          medications: (parsed.medications && parsed.medications.length) ? parsed.medications : DEFAULT_STATE.medications,
-          groceries: (Array.isArray(parsed.groceries) && parsed.groceries.length > 0) ? parsed.groceries : DEFAULT_STATE.groceries,
-          exerciseHistory: loadedHistory,
-          exercises: todayExercises.length > 0 ? todayExercises : DEFAULT_STATE.exercises,
-          aiConfig: {
-            provider: parsed.aiConfig?.provider || 'openrouter',
-            model: parsed.aiConfig?.model || 'nvidia/nemotron-3.5-super-vl:free',
-            apiKey: (parsed.aiConfig?.apiKey && parsed.aiConfig.apiKey.trim().length > 0) ? parsed.aiConfig.apiKey : OPENROUTER_DEFAULT_KEY,
-            customUrl: parsed.aiConfig?.customUrl || ''
-          }
-        };
+        return normalizeState(JSON.parse(raw));
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
@@ -3822,9 +3864,13 @@
     let pendingMealPayload = null;
     let activeRefillMedId = null;
 
-    function saveState() {
+    function saveState(skipCloud = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (!skipCloud && typeof scheduleCloudUpload === 'function') {
+          localStorage.setItem('nutribalance_sync_updated_at', new Date().toISOString());
+          scheduleCloudUpload();
+        }
       } catch (e) {}
     }
 
@@ -9101,6 +9147,292 @@ _Generado automáticamente desde NutriBalance para control en consulta médica._
         formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         showToast(`Fecha de ejercicio fijada en: ${dateStr}`, 'calendar_today');
       }
+    }
+
+    // ==========================================
+    // SUPABASE CLOUD SYNC ENGINE (PC <-> CELULAR)
+    // ==========================================
+    const SUPABASE_URL = 'https://wjaoqskghiuvdbmccjsx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Wekfjv1og7Zv7cdbRQNeBA_8WjdGXvu';
+    let sbClient = null;
+    let sbUser = null;
+    let sbRealtimeChannel = null;
+    let sbUploadTimer = null;
+
+    function initSupabaseSync() {
+      if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+        updateSyncUI('disconnected');
+        return;
+      }
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      sbClient.auth.getSession().then(({ data }) => {
+        handleSupabaseAuthSession(data?.session || null, false);
+      }).catch(() => updateSyncUI('disconnected'));
+
+      sbClient.auth.onAuthStateChange((event, session) => {
+        const justSignedIn = (event === 'SIGNED_IN');
+        handleSupabaseAuthSession(session || null, justSignedIn);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sbUser) {
+          pullFromSupabaseIfNewer(false);
+        }
+      });
+    }
+
+    function handleSupabaseAuthSession(session, justSignedIn) {
+      sbUser = session?.user || null;
+      if (sbUser) {
+        updateSyncUI('connected');
+        subscribeSupabaseRealtime();
+        pullFromSupabaseIfNewer(justSignedIn);
+      } else {
+        unsubscribeSupabaseRealtime();
+        updateSyncUI('disconnected');
+      }
+    }
+
+    function updateSyncUI(status, customLabel = null) {
+      const icon = document.getElementById('header-sync-icon');
+      const label = document.getElementById('header-sync-label');
+      const btn = document.getElementById('header-sync-btn');
+      const modalBadge = document.getElementById('sync-modal-badge');
+      const loggedOutBox = document.getElementById('sync-logged-out-box');
+      const loggedInBox = document.getElementById('sync-logged-in-box');
+      const emailEl = document.getElementById('sync-user-email');
+      const lastTimeEl = document.getElementById('sync-last-time');
+
+      if (status === 'syncing') {
+        if (icon) { icon.textContent = 'sync'; icon.className = 'material-symbols-outlined text-[18px] text-primary animate-spin'; }
+        if (label) { label.textContent = 'Guardando...'; label.className = 'hidden sm:inline text-primary'; }
+        return;
+      }
+
+      if (sbUser) {
+        if (icon) { icon.textContent = 'cloud_done'; icon.className = 'material-symbols-outlined text-[18px] text-primary'; }
+        if (label) { label.textContent = 'Sincronizado'; label.className = 'hidden sm:inline text-primary'; }
+        if (btn) { btn.className = 'h-9 px-2.5 sm:px-3 rounded-xl bg-primary-fixed/40 hover:bg-primary-fixed flex items-center gap-1.5 text-primary text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap border border-primary/25'; }
+        if (modalBadge) { modalBadge.textContent = 'Conectado'; modalBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary'; }
+        if (loggedOutBox) loggedOutBox.classList.add('hidden');
+        if (loggedInBox) { loggedInBox.classList.remove('hidden'); loggedInBox.classList.add('flex'); }
+        if (emailEl) emailEl.textContent = sbUser.email || 'Cuenta activa';
+        if (lastTimeEl && customLabel) {
+          lastTimeEl.textContent = customLabel;
+        } else if (lastTimeEl) {
+          const ts = localStorage.getItem('nutribalance_sync_updated_at');
+          if (ts) {
+            const dt = new Date(ts);
+            lastTimeEl.textContent = `Última sincronización: ${dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+          }
+        }
+      } else {
+        if (icon) { icon.textContent = 'cloud_sync'; icon.className = 'material-symbols-outlined text-[18px] text-outline'; }
+        if (label) { label.textContent = 'Nube'; label.className = 'hidden sm:inline text-on-surface'; }
+        if (btn) { btn.className = 'h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap border border-outline-variant/20'; }
+        if (modalBadge) { modalBadge.textContent = 'Desconectado'; modalBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-container text-outline'; }
+        if (loggedOutBox) loggedOutBox.classList.remove('hidden');
+        if (loggedInBox) { loggedInBox.classList.add('hidden'); loggedInBox.classList.remove('flex'); }
+      }
+    }
+
+    function showSyncAuthFeedback(msg, isError = false) {
+      const box = document.getElementById('sync-auth-feedback');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = isError
+        ? 'p-2.5 rounded-xl text-[11px] leading-relaxed bg-error/10 text-error border border-error/20 font-medium'
+        : 'p-2.5 rounded-xl text-[11px] leading-relaxed bg-primary/10 text-primary border border-primary/20 font-medium';
+      box.classList.remove('hidden');
+    }
+
+    async function signInWithSupabase() {
+      if (!sbClient) return showSyncAuthFeedback('No se pudo cargar el servicio en la nube. Revisa tu conexión.', true);
+      const email = document.getElementById('sync-email-input')?.value.trim();
+      const password = document.getElementById('sync-password-input')?.value;
+      if (!email || !password) return showSyncAuthFeedback('Ingresa tu correo y contraseña para iniciar sesión.', true);
+
+      const btn = document.getElementById('btn-sync-signin');
+      if (btn) btn.disabled = true;
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          const friendly = error.message.includes('Invalid login')
+            ? 'Correo o contraseña incorrectos. Si es tu primera vez, usa "Crear Cuenta Nueva".'
+            : error.message.includes('Email not confirmed')
+            ? 'Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o carpeta de Spam.'
+            : error.message;
+          showSyncAuthFeedback(friendly, true);
+        } else if (data?.user) {
+          showSyncAuthFeedback('¡Sesión iniciada! Sincronizando tus datos...', false);
+          showToast('Conectado a tu nube en Supabase', 'cloud_done');
+        }
+      } catch (e) {
+        showSyncAuthFeedback('Error de red al conectar con Supabase.', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function signUpWithSupabase() {
+      if (!sbClient) return showSyncAuthFeedback('No se pudo cargar el servicio en la nube.', true);
+      const email = document.getElementById('sync-email-input')?.value.trim();
+      const password = document.getElementById('sync-password-input')?.value;
+      if (!email || !password || password.length < 6) {
+        return showSyncAuthFeedback('Escribe un correo válido y una contraseña de al menos 6 caracteres.', true);
+      }
+
+      const btn = document.getElementById('btn-sync-signup');
+      if (btn) btn.disabled = true;
+      try {
+        const { data, error } = await sbClient.auth.signUp({ email, password });
+        if (error) {
+          const friendly = error.message.includes('already registered')
+            ? 'Este correo ya tiene una cuenta. Haz clic en "Iniciar Sesión".'
+            : error.message;
+          showSyncAuthFeedback(friendly, true);
+        } else if (data?.session) {
+          showSyncAuthFeedback('¡Cuenta creada y sincronizada con éxito!', false);
+          showToast('¡Cuenta creada y conectada en la nube!', 'cloud_done');
+        } else if (data?.user) {
+          showSyncAuthFeedback(`¡Cuenta creada! Por seguridad, revisa el correo enviado a ${email} (o Spam) para confirmar tu cuenta y luego haz clic en "Iniciar Sesión".`, false);
+        }
+      } catch (e) {
+        showSyncAuthFeedback('Error al registrar la cuenta en la nube.', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function signOutSupabase() {
+      if (!sbClient) return;
+      await sbClient.auth.signOut();
+      sbUser = null;
+      unsubscribeSupabaseRealtime();
+      updateSyncUI('disconnected');
+      showToast('Sesión en la nube desconectada en este equipo', 'cloud_off');
+    }
+
+    function scheduleCloudUpload() {
+      if (!sbClient || !sbUser) return;
+      updateSyncUI('syncing');
+      clearTimeout(sbUploadTimer);
+      sbUploadTimer = setTimeout(() => {
+        pushStateToSupabase(false);
+      }, 700);
+    }
+
+    async function forcePushToSupabase() {
+      await pushStateToSupabase(true);
+    }
+
+    async function pushStateToSupabase(showFeedback = false) {
+      if (!sbClient || !sbUser) return;
+      updateSyncUI('syncing');
+      try {
+        const nowIso = new Date().toISOString();
+        const stateCopy = JSON.parse(JSON.stringify(appState));
+        if (stateCopy.aiConfig && stateCopy.aiConfig.apiKey === OPENROUTER_DEFAULT_KEY) {
+          stateCopy.aiConfig.apiKey = '';
+        }
+
+        const { error } = await sbClient
+          .from('nutribalance_user_data')
+          .upsert({
+            user_id: sbUser.id,
+            state: stateCopy,
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
+
+        if (error) throw error;
+        localStorage.setItem('nutribalance_sync_updated_at', nowIso);
+        updateSyncUI('connected', `Sincronizado ahora (${new Date(nowIso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })})`);
+        if (showFeedback) showToast('Datos subidos a la nube correctamente', 'cloud_upload');
+      } catch (e) {
+        console.warn('Supabase upload error:', e);
+        updateSyncUI('connected', 'Pendiente de conexión');
+        if (showFeedback) showToast('No se pudo subir a la nube: ' + (e.message || 'error'), 'error');
+      }
+    }
+
+    function applyRemoteCloudState(remoteRow, notify = false) {
+      if (!remoteRow || !remoteRow.state) return;
+      appState = normalizeState(remoteRow.state);
+      saveState(true);
+      if (remoteRow.updated_at) {
+        localStorage.setItem('nutribalance_sync_updated_at', remoteRow.updated_at);
+      }
+      updateAllUI();
+      updateSyncUI('connected', `Actualizado desde la nube (${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })})`);
+      if (notify) showToast('Datos actualizados desde tu otro dispositivo', 'cloud_done');
+    }
+
+    async function pullFromSupabaseIfNewer(forcePull = false) {
+      if (!sbClient || !sbUser) return;
+      try {
+        const { data, error } = await sbClient
+          .from('nutribalance_user_data')
+          .select('state, updated_at')
+          .eq('user_id', sbUser.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+          await pushStateToSupabase(false);
+          return;
+        }
+
+        const localTs = localStorage.getItem('nutribalance_sync_updated_at');
+        const cloudMs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+        const localMs = localTs ? new Date(localTs).getTime() : 0;
+
+        if (forcePull || !localTs || cloudMs > localMs + 1000) {
+          applyRemoteCloudState(data, forcePull);
+        } else if (localMs > cloudMs + 1000) {
+          await pushStateToSupabase(false);
+        } else {
+          updateSyncUI('connected');
+        }
+      } catch (e) {
+        console.warn('Supabase pull error:', e);
+      }
+    }
+
+    function subscribeSupabaseRealtime() {
+      if (!sbClient || !sbUser || sbRealtimeChannel) return;
+      sbRealtimeChannel = sbClient
+        .channel(`nutribalance-sync-${sbUser.id}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'nutribalance_user_data',
+          filter: `user_id=eq.${sbUser.id}`
+        }, (payload) => {
+          const row = payload?.new;
+          if (!row || !row.state) return;
+          const localTs = localStorage.getItem('nutribalance_sync_updated_at');
+          const cloudMs = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+          const localMs = localTs ? new Date(localTs).getTime() : 0;
+          if (cloudMs > localMs + 1500) {
+            applyRemoteCloudState(row, true);
+          }
+        })
+        .subscribe();
+    }
+
+    function unsubscribeSupabaseRealtime() {
+      if (sbClient && sbRealtimeChannel) {
+        sbClient.removeChannel(sbRealtimeChannel);
+        sbRealtimeChannel = null;
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initSupabaseSync);
+    } else {
+      initSupabaseSync();
     }
 </script>
 
