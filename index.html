@@ -86,6 +86,20 @@
     .chart-panel {
       animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    @media (max-width: 1559px) {
+      #header-brand-badge,
+      .header-tool-label-wide {
+        display: none !important;
+      }
+    }
+    @media (max-width: 639px) {
+      .header-tool-label-mobile-hide {
+        display: none !important;
+      }
+      #header-semaforo-btn {
+        display: none !important;
+      }
+    }
     @media print {
       body { background-color: #ffffff !important; }
       header, nav, #sticky-budget-bar, .no-print, button:not(.print-include) { display: none !important; }
@@ -110,7 +124,7 @@
           </div>
           <div class="flex items-center gap-2.5">
             <span class="font-display text-[20px] lg:text-[22px] font-extrabold text-on-surface tracking-tight whitespace-nowrap">Nutri<span class="text-primary">Balance</span></span>
-            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-extrabold tracking-wide uppercase whitespace-nowrap shrink-0">Cardio & Déficit</span>
+            <span id="header-brand-badge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-extrabold tracking-wide uppercase whitespace-nowrap shrink-0">Cardio & Déficit</span>
             <span id="header-title" class="hidden"></span>
           </div>
         </div>
@@ -143,29 +157,29 @@
         <div class="flex items-center gap-2 xl:gap-3 shrink-0">
           <!-- Herramientas Rápidas -->
           <div class="flex items-center gap-1.5 xl:gap-2 bg-surface-container-low/80 p-1 rounded-2xl border border-outline-variant/20 shadow-xs">
-            <button onclick="openFoodTrafficLightModal()" title="Lector de Código de Barras, QR y Tabla Nutricional" class="h-9 px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-primary text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
+            <button onclick="openFoodTrafficLightModal()" title="Lector de Código de Barras, QR y Tabla Nutricional" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-primary text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
-              <span>Lector QR / Tabla</span>
+              <span class="header-tool-label-wide">Lector QR / Tabla</span>
             </button>
-            <button onclick="openFoodTrafficLightModal()" title="Semáforo de Alimentos Cardioprotectores" class="h-9 px-2.5 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1 text-on-surface text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
+            <button onclick="openFoodTrafficLightModal()" id="header-semaforo-btn" title="Semáforo de Alimentos Cardioprotectores" class="h-9 px-2.5 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1 text-on-surface text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px] text-secondary">traffic</span>
-              <span class="hidden sm:inline">Semáforo</span>
+              <span class="hidden sm:inline header-tool-label-wide">Semáforo</span>
             </button>
-            <button onclick="openReportModal()" title="Exportar Reporte Médico PDF" class="h-9 px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap">
+            <button onclick="openReportModal()" title="Exportar Reporte Médico PDF" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px] text-primary">print</span>
-              <span>Reporte</span>
+              <span class="header-tool-label-wide">Reporte</span>
             </button>
-            <button onclick="openAiSettingsModal()" title="Configuración de Inteligencia Artificial (OpenAI, Gemini, Claude)" class="h-9 px-3 rounded-xl bg-primary-fixed/40 hover:bg-primary-fixed text-on-primary-fixed-variant flex items-center gap-1.5 text-[12px] font-bold transition-all border border-primary/20 active:scale-95 whitespace-nowrap">
+            <button onclick="openAiSettingsModal()" title="Configuración de Inteligencia Artificial (OpenRouter, OpenAI, Gemini, Claude)" class="h-9 px-2.5 sm:px-3 rounded-xl bg-primary-fixed/40 hover:bg-primary-fixed text-on-primary-fixed-variant flex items-center gap-1.5 text-[12px] font-bold transition-all border border-primary/20 active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px] text-primary">smart_toy</span>
-              <span>IA</span>
+              <span class="header-tool-label-mobile-hide">IA</span>
             </button>
             <button onclick="openBackupModal()" id="header-sync-btn" title="Sincronizar en la nube entre PC y Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-xs active:scale-95 whitespace-nowrap border border-outline-variant/20">
               <span id="header-sync-icon" class="material-symbols-outlined text-[18px] text-outline">cloud_sync</span>
-              <span id="header-sync-label" class="hidden sm:inline">Nube</span>
+              <span id="header-sync-label" class="hidden sm:inline header-tool-label-mobile-hide">Nube</span>
             </button>
             <button onclick="openQrModal()" title="Escanear Código QR para abrir en tu Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant hover:opacity-90 flex items-center gap-1.5 text-[12px] font-bold shadow-sm active:scale-95 transition-all whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
-              <span class="hidden xl:inline">Móvil QR</span>
+              <span class="hidden xl:inline header-tool-label-wide">Móvil QR</span>
             </button>
           </div>
 
