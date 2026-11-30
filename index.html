@@ -88,16 +88,26 @@
     }
     @media (max-width: 1559px) {
       #header-brand-badge,
-      .header-tool-label-wide {
+      .header-tool-label-wide,
+      #header-semaforo-btn,
+      #header-avatar-name {
         display: none !important;
+      }
+      .desktop-nav-btn {
+        padding-left: 0.7rem !important;
+        padding-right: 0.7rem !important;
       }
     }
     @media (max-width: 639px) {
-      .header-tool-label-mobile-hide {
+      .header-tool-label-mobile-hide,
+      #header-qr-btn,
+      #header-report-btn {
         display: none !important;
       }
-      #header-semaforo-btn {
-        display: none !important;
+      #header-main-row {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        gap: 0.5rem !important;
       }
     }
     @media print {
@@ -116,7 +126,7 @@
 
     <!-- TOP HEADER -->
     <header class="sticky top-0 w-full z-40 pt-safe bg-surface/95 backdrop-blur-xl border-b border-outline-variant/20 shadow-sm">
-      <div class="h-16 lg:h-20 px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between gap-4">
+      <div id="header-main-row" class="h-16 lg:h-20 px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between gap-4">
         <!-- Logo & Title -->
         <div class="flex items-center gap-3 shrink-0 cursor-pointer select-none" onclick="switchTab('hoy')" title="NutriBalance - Ir al Inicio">
           <div class="w-10 h-10 lg:w-11 lg:h-11 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-105">
@@ -165,7 +175,7 @@
               <span class="material-symbols-outlined text-[18px] text-secondary">traffic</span>
               <span class="hidden sm:inline header-tool-label-wide">Semáforo</span>
             </button>
-            <button onclick="openReportModal()" title="Exportar Reporte Médico PDF" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap">
+            <button onclick="openReportModal()" id="header-report-btn" title="Exportar Reporte Médico PDF" class="h-9 px-2.5 sm:px-3 rounded-xl bg-surface hover:bg-surface-container-high flex items-center gap-1.5 text-on-surface text-[12px] font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px] text-primary">print</span>
               <span class="header-tool-label-wide">Reporte</span>
             </button>
@@ -177,7 +187,7 @@
               <span id="header-sync-icon" class="material-symbols-outlined text-[18px] text-outline">cloud_sync</span>
               <span id="header-sync-label" class="hidden sm:inline header-tool-label-mobile-hide">Nube</span>
             </button>
-            <button onclick="openQrModal()" title="Escanear Código QR para abrir en tu Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant hover:opacity-90 flex items-center gap-1.5 text-[12px] font-bold shadow-sm active:scale-95 transition-all whitespace-nowrap">
+            <button onclick="openQrModal()" id="header-qr-btn" title="Escanear Código QR para abrir en tu Celular" class="h-9 px-2.5 sm:px-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant hover:opacity-90 flex items-center gap-1.5 text-[12px] font-bold shadow-sm active:scale-95 transition-all whitespace-nowrap">
               <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
               <span class="hidden xl:inline header-tool-label-wide">Móvil QR</span>
             </button>
