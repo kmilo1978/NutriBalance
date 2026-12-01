@@ -857,15 +857,21 @@
 
             <!-- Today's Meals Section -->
             <div class="dash-card bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/20 flex flex-col gap-3.5">
-              <div class="flex items-center justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <h3 class="font-display text-[18px] text-on-surface font-bold">Comidas de Hoy</h3>
                   <span id="hoy-meals-count" class="px-2.5 py-0.5 rounded-full bg-surface-container text-outline text-[11px] font-semibold">3 registradas</span>
                 </div>
-                <button onclick="switchTab('registro-rapido')" class="text-[12px] text-primary font-bold flex items-center gap-1 hover:underline">
-                  <span class="material-symbols-outlined text-[17px]">photo_camera</span>
-                  <span>+ Foto plato</span>
-                </button>
+                <div class="flex items-center gap-2">
+                  <button onclick="openQuickMealEntry('manual')" class="px-3 py-1.5 rounded-xl bg-primary text-on-primary text-[12px] font-bold flex items-center gap-1 shadow-sm hover:opacity-95 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-[16px]">edit_note</span>
+                    <span>+ Escribir / IA</span>
+                  </button>
+                  <button onclick="openQuickMealEntry('foto')" class="px-2.5 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary text-[12px] font-bold flex items-center gap-1 border border-outline-variant/20 active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-[16px]">photo_camera</span>
+                    <span>Foto</span>
+                  </button>
+                </div>
               </div>
 
               <div id="hoy-meals-list" class="flex flex-col gap-2.5">
@@ -918,13 +924,16 @@
       <!-- ========================================================= -->
       <!-- VIEW 2: REGISTRO RÁPIDO & FOTO DE PLATO                   -->
       <!-- ========================================================= -->
+      <!-- VIEW 2: REGISTRO RÁPIDO (MANUAL CON IA O FOTO)            -->
+      <!-- ========================================================= -->
       <section id="view-registro-rapido" class="tab-panel flex-col w-full gap-4 max-w-2xl mx-auto">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-primary">Escáner Nutricional</span>
-            <h2 class="font-display text-[22px] font-bold text-on-surface">Registro Rápido / Foto</h2>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-primary">Registro Inteligente</span>
+            <h2 class="font-display text-[22px] font-bold text-on-surface">Registrar Comida</h2>
+            <p class="text-[12px] text-outline">Escribe lo que comiste para que la IA calcule las calorías, o sube una foto</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-bold">Sin límite diario</span>
+          <span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-bold shrink-0">IA Activa</span>
         </div>
 
         <!-- Segmented Meal Selector -->
@@ -935,8 +944,68 @@
           <button type="button" class="meal-seg-btn flex-1 py-2 text-center rounded-full text-[12px] font-semibold transition-all text-on-surface-variant" data-meal="Cena">Cena</button>
         </div>
 
-        <!-- Camera Viewfinder Card -->
-        <div class="relative w-full rounded-2xl overflow-hidden bg-surface-container-highest shadow-md aspect-[4/3] flex items-center justify-center">
+        <!-- Mode Selector: Manual Text (AI) vs Photo -->
+        <div class="grid grid-cols-2 gap-2 bg-surface-container-low p-1.5 rounded-2xl border border-outline-variant/20 shadow-xs">
+          <button type="button" id="quick-mode-btn-manual" onclick="switchQuickEntryMode('manual')" class="h-10 px-3 rounded-xl bg-primary text-on-primary font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[18px]">edit_note</span>
+            <span>Escribir Alimento (IA)</span>
+          </button>
+          <button type="button" id="quick-mode-btn-foto" onclick="switchQuickEntryMode('foto')" class="h-10 px-3 rounded-xl bg-transparent text-on-surface-variant hover:bg-surface font-semibold text-[12px] flex items-center justify-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-[18px]">photo_camera</span>
+            <span>Tomar o Subir Foto</span>
+          </button>
+        </div>
+
+        <!-- PANEL MODO MANUAL CON IA -->
+        <div id="quick-entry-manual-panel" class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-primary/20 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+              </div>
+              <div>
+                <h3 class="font-display text-[14px] font-bold text-on-surface">¿Qué comiste? La IA calcula las calorías</h3>
+                <p class="text-[11px] text-outline">Describe tu plato natural o con gramos aproximados</p>
+              </div>
+            </div>
+            <button type="button" onclick="openAiSettingsModal()" class="px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-[10px] font-bold text-primary border border-outline-variant/20 shrink-0">
+              Config. IA
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-8">
+              <label class="text-[11px] font-bold text-on-surface-variant block mb-1">Alimento o plato consumido *</label>
+              <input id="quick-manual-food-input" type="text" placeholder="Ej. 2 huevos revueltos con 1 arepa y café con leche" class="w-full h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface text-[13px] outline-none border border-outline-variant/20 focus:border-primary transition-all" onkeydown="if(event.key==='Enter') estimateQuickManualMeal()" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="text-[11px] font-bold text-on-surface-variant block mb-1">Cantidad / peso (opcional)</label>
+              <input id="quick-manual-portion-input" type="text" placeholder="Ej. 1 plato, 250g" class="w-full h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface text-[13px] outline-none border border-outline-variant/20 focus:border-primary transition-all" onkeydown="if(event.key==='Enter') estimateQuickManualMeal()" />
+            </div>
+          </div>
+
+          <!-- Quick examples -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold text-outline uppercase mr-0.5">Ejemplos:</span>
+            <button type="button" onclick="fillQuickManualExample('2 huevos revueltos con 1 arepa y café negro', '1 desayuno')" class="px-2 py-1 rounded-lg bg-surface-container-low hover:bg-primary-fixed text-[11px] font-medium text-on-surface transition-all">🥚 Huevos y arepa</button>
+            <button type="button" onclick="fillQuickManualExample('150g pechuga de pollo a la plancha con arroz y ensalada', '1 plato')" class="px-2 py-1 rounded-lg bg-surface-container-low hover:bg-primary-fixed text-[11px] font-medium text-on-surface transition-all">🍗 Pollo con arroz</button>
+            <button type="button" onclick="fillQuickManualExample('Bowl de avena en agua con banano y 1 cda de chía', '1 taza')" class="px-2 py-1 rounded-lg bg-surface-container-low hover:bg-primary-fixed text-[11px] font-medium text-on-surface transition-all">🥣 Avena con banano</button>
+            <button type="button" onclick="fillQuickManualExample('1 manzana verde con 20g de nueces', '1 merienda')" class="px-2 py-1 rounded-lg bg-surface-container-low hover:bg-primary-fixed text-[11px] font-medium text-on-surface transition-all">🍎 Manzana y nueces</button>
+          </div>
+
+          <button type="button" id="btn-quick-manual-ai" onclick="estimateQuickManualMeal()" class="w-full h-11 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-display font-bold text-[13px] shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-[19px]">auto_awesome</span>
+            <span>Calcular Calorías y Nutrientes con IA</span>
+          </button>
+
+          <div id="quick-manual-loading" class="hidden items-center justify-center gap-2.5 p-3 rounded-xl bg-surface-container-low text-primary text-[12px] font-semibold">
+            <div class="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <span>Calculando calorías y nutrientes con IA...</span>
+          </div>
+        </div>
+
+        <!-- Camera Viewfinder Card (Hidden by default when Manual mode is active) -->
+        <div id="quick-entry-photo-panel" class="hidden relative w-full rounded-2xl overflow-hidden bg-surface-container-highest shadow-md aspect-[4/3] items-center justify-center">
           <img id="scanner-preview-img" alt="Vista previa del plato" class="absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25 pointer-events-none"></div>
 
@@ -973,15 +1042,16 @@
               <span class="material-symbols-outlined text-on-primary-fixed text-[18px]">verified</span>
             </div>
             <div class="flex-1 min-w-0">
-              <label class="text-[10px] font-bold text-outline uppercase tracking-wider block">Plato detectado (editable)</label>
+              <label class="text-[10px] font-bold text-outline uppercase tracking-wider block">Plato a registrar (editable)</label>
               <input id="scan-dish-name" type="text" value="Bowl Mediterráneo con Aguacate y Garbanzos" class="w-full font-display text-[15px] font-bold text-on-surface bg-transparent border-b border-outline-variant/50 focus:border-primary outline-none py-0.5" />
             </div>
           </div>
 
           <div class="flex items-baseline justify-between">
             <div class="flex items-baseline gap-1.5">
-              <span id="scan-kcal-display" class="font-display text-[28px] font-bold text-on-surface">485</span>
-              <span class="text-[13px] font-semibold text-on-surface-variant">kcal estimadas</span>
+              <input id="scan-kcal-input" type="number" min="0" value="485" oninput="onManualScanKcalEdit()" title="Puedes editar las calorías directamente si lo deseas" class="w-24 font-display text-[28px] font-bold text-on-surface bg-transparent border-b border-primary/30 focus:border-primary outline-none" />
+              <span id="scan-kcal-display" class="hidden">485</span>
+              <span class="text-[13px] font-semibold text-on-surface-variant">kcal (editable)</span>
             </div>
             <span id="scan-grams-display" class="text-[11px] px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-semibold">Porción ~340g</span>
           </div>
@@ -1075,14 +1145,19 @@
       <!-- ========================================================= -->
       <section id="view-comidas" class="tab-panel flex-col w-full gap-6 max-w-7xl 2xl:max-w-[1600px] mx-auto">
         <!-- Search & Filter Bar -->
-        <div class="flex flex-col sm:flex-row gap-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex items-center flex-1 bg-surface-container-low rounded-2xl px-3.5 py-1 shadow-sm focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all border border-outline-variant/20">
             <span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-2">search</span>
             <input id="food-search" type="search" oninput="applyFoodFilters()" placeholder="Buscar alimento (ej. avena, salmón, chía, nueces)..." class="w-full bg-transparent border-0 outline-none text-on-surface placeholder:text-outline text-[14px] py-2 min-w-0" />
-            <button type="button" onclick="switchTab('registro-rapido')" aria-label="Foto de plato" class="w-9 h-9 rounded-full flex items-center justify-center text-primary hover:bg-surface-container shrink-0">
+            <button type="button" onclick="openQuickMealEntry('foto')" title="Registrar por foto" aria-label="Foto de plato" class="w-9 h-9 rounded-full flex items-center justify-center text-primary hover:bg-surface-container shrink-0">
               <span class="material-symbols-outlined text-[20px]">photo_camera</span>
             </button>
           </div>
+
+          <button type="button" onclick="openQuickMealEntry('manual')" class="h-11 px-4 rounded-2xl bg-primary text-on-primary font-bold text-[13px] flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-95 transition-all shrink-0">
+            <span class="material-symbols-outlined text-[20px]">edit_note</span>
+            <span>Registrar Manual (IA)</span>
+          </button>
 
           <button onclick="openFoodTrafficLightModal()" class="h-11 px-4 rounded-2xl bg-secondary-fixed text-on-secondary-fixed-variant font-bold text-[13px] flex items-center justify-center gap-2 shadow-sm shrink-0">
             <span class="material-symbols-outlined text-[20px]">traffic</span>
@@ -1170,7 +1245,7 @@
         </div>
 
         <!-- Add Custom Food Box with AI & Photo Estimation -->
-        <div class="bg-surface-container-lowest rounded-3xl p-5 sm:p-6 shadow-sm border border-outline-variant/20 flex flex-col gap-4 mt-2">
+        <div id="custom-ai-food-card" class="bg-surface-container-lowest rounded-3xl p-5 sm:p-6 shadow-sm border border-outline-variant/20 flex flex-col gap-4 mt-2">
           <!-- Card Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/20 pb-3">
             <div class="flex items-center gap-2.5">
@@ -1189,9 +1264,9 @@
             </button>
           </div>
 
-          <!-- Input Fields: Description & Weight/Portion -->
+          <!-- Input Fields: Description, Weight/Portion & Meal Type -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-8 flex flex-col gap-1">
+            <div class="sm:col-span-6 flex flex-col gap-1">
               <label class="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
                 <span class="material-symbols-outlined text-[15px] text-primary">edit_note</span>
                 <span>Descripción o nombre del alimento</span>
@@ -1199,12 +1274,25 @@
               <input id="custom-food-name" type="text" placeholder="ej. 150g pechuga a la plancha con puré de papa y ensalada de aguacate" class="w-full h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface text-[13px] outline-none border border-outline-variant/20 focus:border-primary transition-all" />
             </div>
 
-            <div class="sm:col-span-4 flex flex-col gap-1">
+            <div class="sm:col-span-3 flex flex-col gap-1">
               <label class="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
                 <span class="material-symbols-outlined text-[15px] text-secondary">scale</span>
                 <span>Peso o porción (opcional)</span>
               </label>
               <input id="custom-food-portion" type="text" placeholder="ej. 220g, 1 taza, 1 unidad" class="w-full h-11 px-3.5 rounded-xl bg-surface-container-low text-on-surface text-[13px] outline-none border border-outline-variant/20 focus:border-primary transition-all" />
+            </div>
+
+            <div class="sm:col-span-3 flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px] text-tertiary">schedule</span>
+                <span>Momento del día</span>
+              </label>
+              <select id="custom-food-meal-type" class="w-full h-11 px-3 rounded-xl bg-surface-container-low text-on-surface text-[13px] font-semibold outline-none border border-outline-variant/20 focus:border-primary transition-all">
+                <option value="Desayuno">☀️ Desayuno</option>
+                <option value="Almuerzo" selected>🍽️ Almuerzo</option>
+                <option value="Merienda">🍎 Merienda</option>
+                <option value="Cena">🌙 Cena</option>
+              </select>
             </div>
           </div>
 
@@ -2338,7 +2426,7 @@
           <span class="text-[9px] mt-0.5">Comidas</span>
         </button>
         <div class="flex items-center justify-center relative -top-3">
-          <button type="button" onclick="switchTab('registro-rapido')" data-nav="registro-rapido" aria-label="Registrar comida o foto" class="w-14 h-14 rounded-full bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_16px_rgba(0,105,72,0.35)] active:scale-95 transition-all">
+          <button type="button" onclick="openQuickMealEntry('manual')" data-nav="registro-rapido" aria-label="Registrar comida o foto" class="w-14 h-14 rounded-full bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_16px_rgba(0,105,72,0.35)] active:scale-95 transition-all">
             <span class="material-symbols-outlined text-[30px]">add</span>
           </button>
         </div>
@@ -6176,7 +6264,95 @@
       modal.classList.remove('flex');
     }
 
-    // ---- SCANNER / PHOTO PLATE ----
+    // ---- SCANNER / MANUAL AI & PHOTO PLATE ----
+    function openQuickMealEntry(mode = 'manual') {
+      switchTab('registro-rapido');
+      switchQuickEntryMode(mode);
+      if (mode === 'manual') {
+        setTimeout(() => document.getElementById('quick-manual-food-input')?.focus(), 120);
+      }
+    }
+
+    function switchQuickEntryMode(mode) {
+      const manualPanel = document.getElementById('quick-entry-manual-panel');
+      const photoPanel = document.getElementById('quick-entry-photo-panel');
+      const btnManual = document.getElementById('quick-mode-btn-manual');
+      const btnFoto = document.getElementById('quick-mode-btn-foto');
+      const activeCls = 'h-10 px-3 rounded-xl bg-primary text-on-primary font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-sm transition-all';
+      const inactiveCls = 'h-10 px-3 rounded-xl bg-transparent text-on-surface-variant hover:bg-surface font-semibold text-[12px] flex items-center justify-center gap-1.5 transition-all';
+
+      if (mode === 'foto') {
+        if (manualPanel) { manualPanel.classList.add('hidden'); manualPanel.classList.remove('flex'); }
+        if (photoPanel) { photoPanel.classList.remove('hidden'); photoPanel.classList.add('flex'); }
+        if (btnFoto) btnFoto.className = activeCls;
+        if (btnManual) btnManual.className = inactiveCls;
+      } else {
+        if (photoPanel) { photoPanel.classList.add('hidden'); photoPanel.classList.remove('flex'); }
+        if (manualPanel) { manualPanel.classList.remove('hidden'); manualPanel.classList.add('flex'); }
+        if (btnManual) btnManual.className = activeCls;
+        if (btnFoto) btnFoto.className = inactiveCls;
+      }
+    }
+
+    function fillQuickManualExample(foodText, portionText) {
+      const f = document.getElementById('quick-manual-food-input');
+      const p = document.getElementById('quick-manual-portion-input');
+      if (f) f.value = foodText;
+      if (p) p.value = portionText || '';
+      estimateQuickManualMeal();
+    }
+
+    async function estimateQuickManualMeal() {
+      const foodInput = document.getElementById('quick-manual-food-input');
+      const portionInput = document.getElementById('quick-manual-portion-input');
+      const text = (foodInput?.value || '').trim();
+      const portion = (portionInput?.value || '').trim();
+      if (!text) {
+        showToast('Escribe qué alimento o plato comiste', 'warning');
+        foodInput?.focus();
+        return;
+      }
+
+      const loading = document.getElementById('quick-manual-loading');
+      const btn = document.getElementById('btn-quick-manual-ai');
+      if (loading) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await runAiNutritionEstimate(text, portion, null);
+        const gramsParsed = parseInt(String(res.portion || portion || '250').match(/\d+/)?.[0] || '250', 10);
+        scanBaseData = {
+          name: res.name || text,
+          kcal: Number(res.kcal) || 250,
+          grams: gramsParsed,
+          protein: Number(res.protein) || 0,
+          carbs: Number(res.carbs) || 0,
+          fat: Number(res.fat) || 0,
+          fiber: Number(res.fiber) || 0,
+          goodFat: Number(res.goodFat) || Math.round((Number(res.fat) || 0) * 0.6),
+          tip: res.tip || 'Plato registrado manualmente con cálculo nutricional.'
+        };
+        scanScale = 1.0;
+        const dishEl = document.getElementById('scan-dish-name');
+        const tipEl = document.getElementById('scan-coach-tip');
+        if (dishEl) dishEl.value = scanBaseData.name;
+        if (tipEl) tipEl.textContent = scanBaseData.tip;
+        const defaultScaleBtn = document.querySelectorAll('.portion-btn')[2];
+        setPortionScale(1.0, defaultScaleBtn);
+        showToast(`Calculado: ${scanBaseData.kcal} kcal`, 'auto_awesome');
+      } finally {
+        if (loading) { loading.classList.add('hidden'); loading.classList.remove('flex'); }
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function onManualScanKcalEdit() {
+      const val = parseInt(document.getElementById('scan-kcal-input')?.value, 10);
+      if (isNaN(val) || val < 0) return;
+      scanBaseData.kcal = Math.round(val / (scanScale || 1));
+      updateScanImpactBar(val);
+    }
+
     document.querySelectorAll('.meal-seg-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         document.querySelectorAll('.meal-seg-btn').forEach(b => {
@@ -6250,19 +6426,7 @@
       updateScanPreview();
     }
 
-    function updateScanPreview() {
-      const kcal = Math.round(scanBaseData.kcal * scanScale);
-      const grams = Math.round(scanBaseData.grams * scanScale);
-      const prot = Math.round(scanBaseData.protein * scanScale);
-      const fib = Math.round(scanBaseData.fiber * scanScale);
-      const gf = Math.round(scanBaseData.goodFat * scanScale);
-
-      document.getElementById('scan-kcal-display').textContent = kcal;
-      document.getElementById('scan-grams-display').textContent = `Porción ~${grams}g`;
-      document.getElementById('scan-protein-val').textContent = prot + 'g';
-      document.getElementById('scan-fiber-val').textContent = fib + 'g';
-      document.getElementById('scan-goodfat-val').textContent = gf + 'g';
-
+    function updateScanImpactBar(kcal) {
       const t = getTotals();
       const prevPct = Math.min(100, Math.round((t.consumed / t.effectiveBudget) * 100));
       const newPct = Math.min(100 - prevPct, Math.round((kcal / t.effectiveBudget) * 100));
@@ -6285,23 +6449,46 @@
       }
     }
 
+    function updateScanPreview() {
+      const kcal = Math.round((scanBaseData.kcal || 0) * scanScale);
+      const grams = Math.round((scanBaseData.grams || 250) * scanScale);
+      const prot = Math.round((scanBaseData.protein || 0) * scanScale);
+      const fib = Math.round((scanBaseData.fiber || 0) * scanScale);
+      const gf = Math.round((scanBaseData.goodFat || 0) * scanScale);
+
+      const kcalInput = document.getElementById('scan-kcal-input');
+      if (kcalInput) kcalInput.value = kcal;
+      document.getElementById('scan-kcal-display').textContent = kcal;
+      document.getElementById('scan-grams-display').textContent = `Porción ~${grams}g`;
+      document.getElementById('scan-protein-val').textContent = prot + 'g';
+      document.getElementById('scan-fiber-val').textContent = fib + 'g';
+      document.getElementById('scan-goodfat-val').textContent = gf + 'g';
+
+      updateScanImpactBar(kcal);
+    }
+
     function saveScannedMeal() {
-      const dishName = document.getElementById('scan-dish-name').value.trim() || 'Plato escaneado';
-      const kcal = Math.round(scanBaseData.kcal * scanScale);
-      const fib = Math.round(scanBaseData.fiber * scanScale);
-      const gf = Math.round(scanBaseData.goodFat * scanScale);
+      const dishName = document.getElementById('scan-dish-name').value.trim() || 'Plato registrado';
+      const editedKcal = parseInt(document.getElementById('scan-kcal-input')?.value, 10);
+      const kcal = (!isNaN(editedKcal) && editedKcal >= 0) ? editedKcal : Math.round((scanBaseData.kcal || 0) * scanScale);
+      const fib = Math.round((scanBaseData.fiber || 0) * scanScale);
+      const gf = Math.round((scanBaseData.goodFat || 0) * scanScale);
       attemptAddMeal({
         mealType: selectedScanMealType,
         name: dishName,
         kcal: kcal,
-        carbs: Math.round(scanBaseData.carbs * scanScale),
-        protein: Math.round(scanBaseData.protein * scanScale),
-        fat: Math.round(scanBaseData.fat * scanScale),
+        carbs: Math.round((scanBaseData.carbs || 0) * scanScale),
+        protein: Math.round((scanBaseData.protein || 0) * scanScale),
+        fat: Math.round((scanBaseData.fat || 0) * scanScale),
         fiber: fib,
         goodFat: gf,
         badge: fib >= 8 ? `Fibra +${fib}g` : `HDL+ ${gf}g`,
         badgeType: fib >= 8 ? 'primary' : 'secondary'
       });
+      const qFood = document.getElementById('quick-manual-food-input');
+      const qPort = document.getElementById('quick-manual-portion-input');
+      if (qFood) qFood.value = '';
+      if (qPort) qPort.value = '';
       switchTab('hoy');
     }
 
@@ -7112,6 +7299,26 @@
       };
     }
 
+    async function runAiNutritionEstimate(text, portion, photoBase64) {
+      const cfg = getAiConfig();
+      try {
+        if (cfg.provider === 'openrouter' && cfg.apiKey) {
+          return await callOpenRouterNutrition(text, portion, photoBase64, cfg);
+        }
+        if (cfg.provider === 'openai' && cfg.apiKey) {
+          return await callOpenAiNutrition(text, portion, photoBase64, cfg);
+        }
+        if (cfg.provider === 'gemini' && cfg.apiKey) {
+          return await callGeminiNutrition(text, portion, photoBase64, cfg);
+        }
+        await new Promise(r => setTimeout(r, 400));
+        return calculateOfflineNutrition(text, portion);
+      } catch (err) {
+        console.error('AI Estimation Error:', err);
+        return calculateOfflineNutrition(text, portion);
+      }
+    }
+
     async function estimateFoodWithAi() {
       const nameInput = document.getElementById('custom-food-name');
       const portionInput = document.getElementById('custom-food-portion');
@@ -7124,7 +7331,6 @@
         return;
       }
 
-      const cfg = getAiConfig();
       const loadingBox = document.getElementById('custom-ai-loading');
       const resultBox = document.getElementById('custom-ai-result-box');
       const btn = document.getElementById('btn-estimate-ai');
@@ -7134,33 +7340,12 @@
       if (btn) btn.disabled = true;
 
       try {
-        let result = null;
-
-        if (cfg.provider === 'openrouter' && cfg.apiKey) {
-          result = await callOpenRouterNutrition(text, portion, customFoodPhotoBase64, cfg);
-        } else if (cfg.provider === 'openai' && cfg.apiKey) {
-          result = await callOpenAiNutrition(text, portion, customFoodPhotoBase64, cfg);
-        } else if (cfg.provider === 'gemini' && cfg.apiKey) {
-          result = await callGeminiNutrition(text, portion, customFoodPhotoBase64, cfg);
-        } else {
-          await new Promise(r => setTimeout(r, 600));
-          result = calculateOfflineNutrition(text, portion);
-          if (!cfg.apiKey && cfg.provider !== 'offline') {
-            showToast('Calculado con el motor nutricional. Conecta tu API Key en Configurar IA para análisis visual profundo.', 'info');
-          }
-        }
-
+        const result = await runAiNutritionEstimate(text, portion, customFoodPhotoBase64);
         if (result) {
           customAiEstimatedData = result;
           displayAiFoodResult(result);
           showToast('Análisis nutricional completado con éxito', 'auto_awesome');
         }
-      } catch (err) {
-        console.error('AI Estimation Error:', err);
-        const fallback = calculateOfflineNutrition(text, portion);
-        customAiEstimatedData = fallback;
-        displayAiFoodResult(fallback);
-        showToast('Estimado con el motor nutricional inteligente', 'check_circle');
       } finally {
         if (loadingBox) loadingBox.classList.add('hidden');
         if (btn) btn.disabled = false;
@@ -7349,8 +7534,9 @@
       renderCatalogList();
 
       if (addToDay) {
+        const mealTypeSel = document.getElementById('custom-food-meal-type')?.value || 'Almuerzo';
         attemptAddMeal({
-          mealType: 'Comida',
+          mealType: mealTypeSel,
           name: newItem.name,
           kcal: newItem.kcal,
           carbs: newItem.carbs,
