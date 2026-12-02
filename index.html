@@ -937,11 +937,17 @@
         </div>
 
         <!-- Segmented Meal Selector -->
-        <div class="bg-surface-container p-1 rounded-full flex items-center justify-between shadow-sm">
-          <button type="button" class="meal-seg-btn flex-1 py-2 text-center rounded-full text-[12px] font-semibold transition-all text-on-surface-variant" data-meal="Desayuno">Desayuno</button>
-          <button type="button" class="meal-seg-btn flex-1 py-2 text-center rounded-full text-[12px] font-semibold transition-all bg-surface-container-lowest text-primary shadow-sm" data-meal="Almuerzo">Almuerzo</button>
-          <button type="button" class="meal-seg-btn flex-1 py-2 text-center rounded-full text-[12px] font-semibold transition-all text-on-surface-variant" data-meal="Merienda">Merienda</button>
-          <button type="button" class="meal-seg-btn flex-1 py-2 text-center rounded-full text-[12px] font-semibold transition-all text-on-surface-variant" data-meal="Cena">Cena</button>
+        <div class="bg-surface-container p-1.5 rounded-2xl grid grid-cols-4 gap-1.5 shadow-sm">
+          <button type="button" onclick="selectQuickMealType('Desayuno')" class="meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-semibold transition-all text-on-surface-variant hover:bg-surface" data-meal="Desayuno">☀️ Desayuno</button>
+          <button type="button" onclick="selectQuickMealType('Almuerzo')" class="meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-bold transition-all bg-primary text-on-primary shadow-sm" data-meal="Almuerzo">🍽️ Almuerzo</button>
+          <button type="button" onclick="selectQuickMealType('Merienda')" class="meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-semibold transition-all text-on-surface-variant hover:bg-surface" data-meal="Merienda">🍎 Merienda</button>
+          <button type="button" onclick="selectQuickMealType('Cena')" class="meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-semibold transition-all text-on-surface-variant hover:bg-surface" data-meal="Cena">🌙 Cena</button>
+        </div>
+
+        <!-- Mini resumen de alimentos ya guardados en esta comida -->
+        <div id="quick-slot-summary-bar" class="px-3.5 py-2 rounded-xl bg-primary-fixed/30 border border-primary/20 flex items-center justify-between text-[11px] text-on-primary-fixed-variant font-semibold">
+          <span id="quick-slot-summary-text">Almuerzo hoy: 1 alimento registrado (520 kcal)</span>
+          <button type="button" onclick="switchTab('hoy')" class="text-primary font-bold hover:underline">Ver en Hoy</button>
         </div>
 
         <!-- Mode Selector: Manual Text (AI) vs Photo -->
@@ -1133,11 +1139,17 @@
           </div>
         </div>
 
-        <!-- Save Button -->
-        <button type="button" onclick="saveScannedMeal()" class="w-full h-12 bg-primary hover:bg-primary-container text-on-primary rounded-xl text-[14px] font-bold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all">
-          <span class="material-symbols-outlined text-[20px]">check_circle</span>
-          <span>Guardar plato en mi diario</span>
-        </button>
+        <!-- Save Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="saveScannedMeal(true)" class="h-12 bg-primary hover:bg-primary-container text-on-primary rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[19px]">playlist_add</span>
+            <span>Guardar y agregar otro</span>
+          </button>
+          <button type="button" onclick="saveScannedMeal(false)" class="h-12 bg-surface border border-primary/40 hover:bg-primary-fixed/30 text-primary rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[19px]">check_circle</span>
+            <span>Guardar y volver a Hoy</span>
+          </button>
+        </div>
       </section>
 
       <!-- ========================================================= -->
@@ -1232,10 +1244,19 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between px-1 mt-1">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1 mt-1">
           <div>
             <h4 class="font-display text-[15px] font-bold text-on-surface">Catálogo de Alimentos Cardioprotectores</h4>
-            <p class="text-[11px] text-outline">Explora ingredientes individuales, porciones y su impacto en HDL/LDL</p>
+            <p class="text-[11px] text-outline">Elige en qué comida sumarlos y toca el botón + de cada alimento</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-outline whitespace-nowrap">Agregar en:</span>
+            <select id="catalog-target-meal" class="h-9 px-3 rounded-xl bg-surface-container-low text-on-surface text-[12px] font-bold border border-outline-variant/30 outline-none focus:border-primary">
+              <option value="Desayuno">☀️ Desayuno</option>
+              <option value="Almuerzo" selected>🍽️ Almuerzo</option>
+              <option value="Merienda">🍎 Merienda</option>
+              <option value="Cena">🌙 Cena</option>
+            </select>
           </div>
         </div>
 
@@ -5343,32 +5364,71 @@
       updateAllUI();
     }
 
-    // ---- MEALS LIST ----
+    // ---- MEALS LIST (ORGANIZADA POR DESAYUNO, ALMUERZO, MERIENDA, CENA) ----
+    const MEAL_SLOTS = [
+      { key: 'Desayuno', label: 'Desayuno', icon: 'wb_sunny', emoji: '☀️' },
+      { key: 'Almuerzo', label: 'Almuerzo', icon: 'restaurant', emoji: '🍽️' },
+      { key: 'Merienda', label: 'Merienda', icon: 'nutrition', emoji: '🍎' },
+      { key: 'Cena', label: 'Cena', icon: 'bedtime', emoji: '🌙' }
+    ];
+
+    function normalizeMealSlotKey(mealType) {
+      const t = (mealType || '').toLowerCase();
+      if (t.includes('desayuno')) return 'Desayuno';
+      if (t.includes('almuerzo') || t.includes('comida')) return 'Almuerzo';
+      if (t.includes('merienda') || t.includes('snack') || t.includes('entre')) return 'Merienda';
+      if (t.includes('cena') || t.includes('noche')) return 'Cena';
+      return 'Almuerzo';
+    }
+
     function renderMealsList() {
       const container = document.getElementById('hoy-meals-list');
-      document.getElementById('hoy-meals-count').textContent = `${appState.meals.length} registrada${appState.meals.length === 1 ? '' : 's'}`;
-      container.innerHTML = appState.meals.map(m => `
-        <div class="bg-surface-container-low rounded-xl p-3.5 flex items-center justify-between gap-2 border border-outline-variant/10">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[22px]">restaurant</span>
+      const meals = Array.isArray(appState.meals) ? appState.meals : [];
+      document.getElementById('hoy-meals-count').textContent = `${meals.length} alimento${meals.length === 1 ? '' : 's'}`;
+
+      container.innerHTML = MEAL_SLOTS.map(slot => {
+        const slotMeals = meals.filter(m => normalizeMealSlotKey(m.mealType) === slot.key);
+        const slotKcal = slotMeals.reduce((sum, m) => sum + (Number(m.kcal) || 0), 0);
+
+        const itemsHtml = slotMeals.length > 0
+          ? slotMeals.map(m => `
+              <div class="bg-surface rounded-xl p-2.5 flex items-center justify-between gap-2 border border-outline-variant/15">
+                <div class="flex flex-col min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] text-outline font-semibold">${m.time || ''}</span>
+                    <span class="px-1.5 py-0.5 rounded-full ${m.badgeType === 'secondary' ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-primary-fixed/40 text-primary'} text-[9px] font-bold">${m.badge || 'Cardio +'}</span>
+                  </div>
+                  <h4 class="text-[13px] text-on-surface truncate font-semibold mt-0.5">${m.name}</h4>
+                  <span class="text-[11px] text-primary font-bold">${m.kcal} kcal · ${m.protein || 0}g prot</span>
+                </div>
+                <button type="button" onclick="removeMeal(${m.id})" aria-label="Eliminar alimento" class="w-8 h-8 rounded-full flex items-center justify-center text-outline hover:text-error hover:bg-error-container/30 shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-[17px]">delete</span>
+                </button>
+              </div>
+            `).join('')
+          : `<div class="text-[11px] text-outline italic px-2 py-1.5">Sin alimentos registrados en ${slot.label.toLowerCase()} aún.</div>`;
+
+        return `
+          <div class="bg-surface-container-low rounded-2xl p-3.5 border border-outline-variant/15 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[15px]">${slot.emoji}</span>
+                <span class="font-display text-[14px] font-bold text-on-surface">${slot.label}</span>
+                <span class="px-2 py-0.5 rounded-full bg-surface text-[11px] font-bold ${slotKcal > 0 ? 'text-primary' : 'text-outline'} border border-outline-variant/20">${slotKcal} kcal</span>
+              </div>
+              <button type="button" onclick="openQuickMealEntry('manual', '${slot.key}')" class="h-7 px-2.5 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-on-primary text-[11px] font-bold flex items-center gap-1 transition-all shrink-0">
+                <span class="material-symbols-outlined text-[14px]">add</span>
+                <span>Agregar</span>
+              </button>
             </div>
-            <div class="flex flex-col min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] text-primary uppercase font-bold tracking-wider">${m.mealType} · ${m.time}</span>
-              </div>
-              <h4 class="text-[14px] text-on-surface truncate font-semibold mt-0.5">${m.name}</h4>
-              <div class="flex items-center gap-2 mt-1">
-                <span class="text-[12px] text-outline font-semibold">${m.kcal} kcal</span>
-                <span class="px-2 py-0.5 rounded-full ${m.badgeType === 'secondary' ? 'bg-secondary-fixed text-on-secondary-fixed-variant' : 'bg-surface-container text-primary'} text-[10px] font-bold">${m.badge || 'Cardio +'}</span>
-              </div>
+            <div class="flex flex-col gap-1.5">
+              ${itemsHtml}
             </div>
           </div>
-          <button type="button" onclick="removeMeal(${m.id})" aria-label="Eliminar comida" class="w-9 h-9 rounded-full flex items-center justify-center text-outline hover:text-error hover:bg-error-container/30 shrink-0 transition-colors">
-            <span class="material-symbols-outlined text-[18px]">delete</span>
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      if (typeof updateQuickSlotSummary === 'function') updateQuickSlotSummary();
     }
 
     function removeMeal(id) {
@@ -5378,7 +5438,7 @@
       showToast('Registro eliminado', 'delete');
     }
 
-    function attemptAddMeal(mealObj) {
+    function attemptAddMeal(mealObj, onComplete = null) {
       const t = getTotals();
       const willExceed = (t.consumed + mealObj.kcal) > t.effectiveBudget;
       if (appState.confirmExceed && willExceed && t.remaining > 40) {
@@ -5401,11 +5461,13 @@
           };
           commitAddMeal(adjusted);
           closePreventiveModal();
+          if (typeof onComplete === 'function') onComplete();
         };
 
         document.getElementById('btn-force-add-confirm').onclick = () => {
           commitAddMeal(mealObj);
           closePreventiveModal();
+          if (typeof onComplete === 'function') onComplete();
         };
 
         modal.classList.remove('hidden');
@@ -5413,6 +5475,7 @@
         return;
       }
       commitAddMeal(mealObj);
+      if (typeof onComplete === 'function') onComplete();
     }
 
     function closePreventiveModal() {
@@ -6265,8 +6328,39 @@
     }
 
     // ---- SCANNER / MANUAL AI & PHOTO PLATE ----
-    function openQuickMealEntry(mode = 'manual') {
+    function selectQuickMealType(mealType) {
+      selectedScanMealType = mealType || 'Almuerzo';
+      document.querySelectorAll('.meal-seg-btn').forEach(b => {
+        const isSel = b.getAttribute('data-meal') === selectedScanMealType;
+        if (isSel) {
+          b.className = 'meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-bold transition-all bg-primary text-on-primary shadow-sm';
+        } else {
+          b.className = 'meal-seg-btn py-2 px-1 text-center rounded-xl text-[12px] font-semibold transition-all text-on-surface-variant hover:bg-surface';
+        }
+      });
+      updateQuickSlotSummary();
+    }
+
+    function updateQuickSlotSummary() {
+      const el = document.getElementById('quick-slot-summary-text');
+      if (!el) return;
+      const meals = Array.isArray(appState.meals) ? appState.meals : [];
+      const slotMeals = meals.filter(m => normalizeMealSlotKey(m.mealType) === selectedScanMealType);
+      const totalKcal = slotMeals.reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+      if (slotMeals.length === 0) {
+        el.textContent = `${selectedScanMealType} hoy: aún sin alimentos agregados`;
+      } else {
+        el.textContent = `${selectedScanMealType} hoy: ${slotMeals.length} alimento${slotMeals.length === 1 ? '' : 's'} (${totalKcal} kcal)`;
+      }
+    }
+
+    function openQuickMealEntry(mode = 'manual', mealType = null) {
       switchTab('registro-rapido');
+      if (mealType) {
+        selectQuickMealType(mealType);
+      } else {
+        selectQuickMealType(selectedScanMealType || 'Almuerzo');
+      }
       switchQuickEntryMode(mode);
       if (mode === 'manual') {
         setTimeout(() => document.getElementById('quick-manual-food-input')?.focus(), 120);
@@ -6352,18 +6446,6 @@
       scanBaseData.kcal = Math.round(val / (scanScale || 1));
       updateScanImpactBar(val);
     }
-
-    document.querySelectorAll('.meal-seg-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.meal-seg-btn').forEach(b => {
-          b.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
-          b.classList.add('text-on-surface-variant');
-        });
-        e.currentTarget.classList.remove('text-on-surface-variant');
-        e.currentTarget.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
-        selectedScanMealType = e.currentTarget.getAttribute('data-meal');
-      });
-    });
 
     function handlePlatePhotoUpload(event) {
       const file = event.target.files?.[0];
@@ -6467,7 +6549,7 @@
       updateScanImpactBar(kcal);
     }
 
-    function saveScannedMeal() {
+    function saveScannedMeal(stayOnForm = false) {
       const dishName = document.getElementById('scan-dish-name').value.trim() || 'Plato registrado';
       const editedKcal = parseInt(document.getElementById('scan-kcal-input')?.value, 10);
       const kcal = (!isNaN(editedKcal) && editedKcal >= 0) ? editedKcal : Math.round((scanBaseData.kcal || 0) * scanScale);
@@ -6484,12 +6566,18 @@
         goodFat: gf,
         badge: fib >= 8 ? `Fibra +${fib}g` : `HDL+ ${gf}g`,
         badgeType: fib >= 8 ? 'primary' : 'secondary'
+      }, () => {
+        const qFood = document.getElementById('quick-manual-food-input');
+        const qPort = document.getElementById('quick-manual-portion-input');
+        if (qFood) qFood.value = '';
+        if (qPort) qPort.value = '';
+        updateQuickSlotSummary();
+        if (stayOnForm) {
+          qFood?.focus();
+        } else {
+          switchTab('hoy');
+        }
       });
-      const qFood = document.getElementById('quick-manual-food-input');
-      const qPort = document.getElementById('quick-manual-portion-input');
-      if (qFood) qFood.value = '';
-      if (qPort) qPort.value = '';
-      switchTab('hoy');
     }
 
     // ---- FOOD CATALOG ----
@@ -6547,8 +6635,9 @@
     function addCatalogItemToDay(catId) {
       const item = appState.catalog.find(c => c.id === catId);
       if (!item) return;
+      const targetMeal = document.getElementById('catalog-target-meal')?.value || 'Almuerzo';
       attemptAddMeal({
-        mealType: 'Comida',
+        mealType: targetMeal,
         name: item.name,
         kcal: item.kcal,
         carbs: item.carbs,
